@@ -1,7 +1,7 @@
 name: GPFans Nieuws
 on:
   schedule:
-    - cron: '*/3 * * * *'
+    - cron: '2-57/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,7 +25,7 @@ jobs:
           BOT_MODE: ${{ github.event_name == 'workflow_dispatch' && 'test_all' || 'normal' }}
           RSS_URL: ${{ vars.RSS_URL }}
       - name: Verzonden artikelen opslaan
-        if: ${{ always() && github.event_name == 'schedule' }}
+        if: ${{ always() }}
         run: |
           if [ -f sent.json ]; then
             git config user.name 'github-actions[bot]'
@@ -33,6 +33,7 @@ jobs:
             git add sent.json
             if ! git diff --cached --quiet; then
               git commit -m 'Update sent articles'
+              git pull --rebase
               git push
             fi
           fi

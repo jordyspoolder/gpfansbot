@@ -128,15 +128,23 @@ def send(title, link=None, test=False, image=None, description=None, summary=Non
     print('Discord succesvol:', title)
 
 def fetch_items():
-    r = requests.get(url, timeout=30)
+    r = requests.get(url, timeout=30, headers={'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'User-Agent': 'GPFansDiscordReader/1.0'})
+    print(f'RSS HTTP {r.status_code}; cache age: {r.headers.get("Age", "onbekend")}')
     r.raise_for_status()
     feed = feedparser.parse(r.content)
     items = [(e.get('link'), e.get('title', 'GPFans nieuws'), e) for e in feed.entries if e.get('link')]
     if not feed.version or not items:
         raise ValueError('Geen geldige RSS-feed met artikelen')
     print(f'RSS OK: {len(items)} artikelen gevonden')
+    print('Eerste artikel in feed:', items[0][1], items[0][0])
     return items
 
+def save(sent):
+    temp = path.with_suffix('.tmp')
+    temp.write_text(json.dumps(sorted(sent), indent=2), encoding='utf-8')
+    temp.replace(path)
+
+print('Uitvoeringsmodus:', mode)
 if mode == 'test_all':
     try:
         items = fetch_items()
@@ -150,7 +158,9 @@ if mode == 'test_all':
                 raise ValueError('Ongeldige geschiedenis')
             storage_status = 'Verzendgeschiedenis OK'
         else:
-            storage_status = 'Verzendgeschiedenis nog niet aangemaakt'
+            save({link for link, _, _ in items})
+            storage_status = 'Verzendgeschiedenis geïnitialiseerd'
+            print('Startpunt opgeslagen tijdens handmatige test.')
     except (OSError, ValueError):
         send('TEST: RSS en Discord werken, maar verzendgeschiedenis is ongeldig.', test=True)
         raise SystemExit('Opslagtest mislukt') from None
@@ -162,13 +172,15 @@ if mode == 'test_all':
 if mode != 'normal':
     raise SystemExit('Onbekende modus')
 items = fetch_items()
-def save(sent):
-    path.write_text(json.dumps(sorted(sent), indent=2), encoding='utf-8')
 if not path.exists():
     save({link for link, _, _ in items})
     print('Eerste uitvoering: bestaande artikelen overgeslagen.')
     raise SystemExit(0)
-sent = set(json.loads(path.read_text(encoding='utf-8')))
+history = json.loads(path.read_text(encoding='utf-8'))
+if not isinstance(history, list) or not all(isinstance(x, str) for x in history):
+    raise SystemExit('Ongeldige verzendgeschiedenis')
+sent = set(history)
+print(f'Bekend: {len(sent)}; nieuw in RSS: {sum(link not in sent for link, _, _ in items)}')
 for link, title, entry in reversed(items):
     if link in sent:
         continue
