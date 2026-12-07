@@ -22,9 +22,10 @@ jobs:
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           DISCORD_MEMBER_ID: ${{ secrets.DISCORD_MEMBER_ID }}
+          BOT_MODE: ${{ github.event_name == 'workflow_dispatch' && 'test_all' || 'normal' }}
           RSS_URL: ${{ vars.RSS_URL }}
       - name: Verzonden artikelen opslaan
-        if: always()
+        if: ${{ always() && github.event_name == 'schedule' }}
         run: |
           if [ -f sent.json ]; then
             git config user.name 'github-actions[bot]'
