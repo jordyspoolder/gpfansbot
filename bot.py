@@ -5,15 +5,15 @@ import feedparser
 path = pathlib.Path('sent.json')
 url = os.environ.get('RSS_URL') or 'https://www.gpfans.com/nl/rss.xml'
 mode = os.environ.get('BOT_MODE') or 'normal'
-member = os.environ.get('DISCORD_MEMBER_ID', '')
+role = os.environ.get('DISCORD_ROLE_ID', '')
 webhook = os.environ.get('DISCORD_WEBHOOK', '')
 def send(title, link=None, test=False):
-    if not member.isdigit() or not webhook.startswith('https://discord.com/api/webhooks/'):
-        raise SystemExit('Controleer DISCORD_MEMBER_ID en DISCORD_WEBHOOK')
+    if not role.isdigit() or not webhook.startswith('https://discord.com/api/webhooks/'):
+        raise SystemExit('Controleer DISCORD_ROLE_ID en DISCORD_WEBHOOK')
     embed = {'title': title[:256], 'color': 15158332, 'footer': {'text': 'GPFans | TEST' if test else 'Bron: GPFans'}}
     if link:
         embed['url'] = link
-    payload = {'username': 'GPFans Nieuws', 'content': f'<@{member}>', 'allowed_mentions': {'parse': [], 'users': [member]}, 'embeds': [embed]}
+    payload = {'username': 'GPFans Nieuws', 'content': f'<@&{role}>', 'allowed_mentions': {'parse': [], 'roles': [role]}, 'embeds': [embed]}
     try:
         response = requests.post(webhook, json=payload, timeout=30)
         if response.status_code == 429:
