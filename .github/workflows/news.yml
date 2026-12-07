@@ -1,29 +1,45 @@
 name: GPFans Nieuws
+
 on:
-  schedule:
-    - cron: '2-57/5 * * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Uitvoeringsmodus
+        required: true
+        default: test_all
+        type: choice
+        options:
+          - test_all
+          - normal
+
 permissions:
   contents: write
+
 concurrency:
   group: gpfans-news
   cancel-in-progress: false
+
 jobs:
   news:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - run: pip install -r requirements.txt
+
       - name: Nieuws ophalen
         run: python bot.py
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           DISCORD_ROLE_ID: ${{ secrets.DISCORD_ROLE_ID }}
-          BOT_MODE: ${{ github.event_name == 'workflow_dispatch' && 'test_all' || 'normal' }}
+          BOT_MODE: ${{ inputs.mode }}
           RSS_URL: ${{ vars.RSS_URL }}
+
       - name: Verzonden artikelen opslaan
         if: ${{ always() }}
         run: |
